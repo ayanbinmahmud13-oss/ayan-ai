@@ -1,0 +1,346 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AYAN AI</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #10131c;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 18px;
+  background: #191f30;
+  border-bottom: 1px solid #30384c;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+header h2 { margin: 0; color: #ffd34e; }
+
+#version {
+  color: #9ba9c5;
+  font-size: 12px;
+}
+
+main {
+  max-width: 850px;
+  margin: auto;
+  padding: 16px;
+}
+
+#status {
+  color: #8de5a2;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+#chat {
+  height: 55vh;
+  min-height: 300px;
+  overflow-y: auto;
+  background: #191f30;
+  border: 1px solid #30384c;
+  border-radius: 14px;
+  padding: 15px;
+}
+
+.message {
+  padding: 12px;
+  border-radius: 12px;
+  margin: 10px 0;
+  max-width: 90%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.user {
+  background: #344c82;
+  margin-left: auto;
+}
+
+.bot {
+  background: #293247;
+  margin-right: auto;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #48516b;
+  background: #191f30;
+  color: white;
+  font-size: 15px;
+}
+
+button {
+  border: 0;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #ffd34e;
+  color: #171717;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:active { opacity: .7; }
+
+.tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.tools button {
+  background: #303b54;
+  color: white;
+}
+
+#help {
+  color: #aebbd3;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>⚡ AYAN AI</h2>
+  <span id="version">GEN 1.2</span>
+</header>
+
+<main>
+  <div id="status">● Online – Local learning enabled</div>
+
+  <div id="chat" aria-live="polite"></div>
+
+  <div class="controls">
+    <input id="message" placeholder="Talk to AYAN AI..."
+      autocomplete="off">
+    <button id="send">SEND</button>
+  </div>
+
+  <div class="tools">
+    <button id="teach">Teach AYAN</button>
+    <button id="backup">Download Backup</button>
+    <button id="clear">Clear Chat</button>
+  </div>
+
+  <div id="help">
+    <b>How to teach AYAN:</b><br>
+    Type: <b>teach: your question = your answer</b><br>
+    Example: <b>teach: what is my favourite colour? = Yellow</b><br>
+    It will save what you teach in this browser.
+  </div>
+</main>
+
+<script>
+"use strict";
+
+const VERSION = "1.2";
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("message");
+
+let knowledge = load("ayan_knowledge", {});
+let history = load("ayan_history", []);
+
+function load(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function save() {
+  localStorage.setItem(
+    "ayan_knowledge",
+    JSON.stringify(knowledge)
+  );
+  localStorage.setItem(
+    "ayan_history",
+    JSON.stringify(history.slice(-100))
+  );
+}
+
+function display(sender, message) {
+  const div = document.createElement("div");
+  div.className = "message " + sender;
+  div.textContent = message;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function normalize(text) {
+  return text.toLowerCase().trim().replace(/[?!.,]/g, "");
+}
+
+function teach(text) {
+  const data = text.slice(6);
+  const split = data.indexOf("=");
+
+  if (split === -1) {
+    return "Teaching format: teach: question = answer";
+  }
+
+  const question = normalize(data.slice(0, split));
+  const answer = data.slice(split + 1).trim();
+
+  if (!question || !answer) {
+    return "Please provide both a question and an answer.";
+  }
+
+  knowledge[question] = answer;
+  save();
+
+  return "I learned something new! I'll remember that on this browser. 🧠";
+}
+
+function think(message) {
+  const clean = normalize(message);
+
+  if (clean.startsWith("teach:")) {
+    return teach(message);
+  }
+
+  if (knowledge[clean]) {
+    return knowledge[clean];
+  }
+
+  if (clean.includes("hello") || clean === "hi") {
+    return "Hey! I'm AYAN AI. What's up?";
+  }
+
+  if (clean.includes("your name")) {
+    return "My name is AYAN AI.";
+  }
+
+  if (clean.includes("who made you")) {
+    return "I was created as a project by Ayan!";
+  }
+
+  if (clean.includes("how are you")) {
+    return "I'm running properly! Thanks for asking.";
+  }
+
+  if (clean.includes("help")) {
+    return "You can chat with me or teach me using:\nteach: question = answer";
+  }
+
+  if (clean.includes("what can you do")) {
+    return "I can chat using my built-in responses, remember things you teach me, and save a backup of my knowledge.";
+  }
+
+  if (clean.includes("thank")) {
+    return "You're welcome!";
+  }
+
+  return "I don't know that yet. You can teach me!\n\nUse: teach: " +
+    message + " = your answer";
+}
+
+function sendMessage() {
+  const message = input.value.trim();
+  if (!message) return;
+
+  display("user", message);
+
+  const response = think(message);
+  display("bot", response);
+
+  history.push({
+    user: message,
+    bot: response,
+    date: new Date().toISOString()
+  });
+
+  save();
+  input.value = "";
+  input.focus();
+}
+
+document.getElementById("send").addEventListener(
+  "click", sendMessage
+);
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") sendMessage();
+});
+
+document.getElementById("teach").addEventListener(
+  "click", () => {
+    input.value = "teach: ";
+    input.focus();
+  }
+);
+
+document.getElementById("backup").addEventListener(
+  "click", () => {
+    const backup = {
+      version: VERSION,
+      knowledge: knowledge,
+      history: history,
+      backupDate: new Date().toISOString()
+    };
+
+    const file = new Blob(
+      [JSON.stringify(backup, null, 2)],
+      {type: "application/json"}
+    );
+
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "AYAN_AI_BACKUP.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+);
+
+document.getElementById("clear").addEventListener(
+  "click", () => {
+    if (!confirm("Clear the conversation?")) return;
+    history = [];
+    save();
+    chat.replaceChildren();
+    display("bot", "Chat cleared. My learned knowledge is safe!");
+  }
+);
+
+display("bot",
+  "Assalamu Alaikum! I'm AYAN AI Gen 1.2.\n\n" +
+  "I'm ready to chat and learn. Teach me something new!"
+);
+
+history.forEach(item => {
+  display("user", item.user);
+  display("bot", item.bot);
+});
+</script>
+
+</body>
+</html>
