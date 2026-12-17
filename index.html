@@ -2,7 +2,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  
 <meta charset="UTF-8">
 
 <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -13,12 +12,14 @@
 <meta name="theme-color" content="#10131c">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+<title>ATHENA'S AI Chatbot - Free Personal AI Assistant</title>
 
-<title>AYAN AI Chatbot - Free Personal AI Assistant</title>
+<meta name="description" content="Meet ATHENA'S AI, a free personal AI chatbot created by Ayan with ChatGPT as its AI helper. Chat, teach it new answers, and save your knowledge with its browser-based learning system.">
 
-<meta name="description" content="Meet AYAN AI, a free personal AI chatbot created by Ayan. Chat, teach it new answers, and save your knowledge with its browser-based learning system.">
 <meta name="google-site-verification" content="OlpXETyZzWjV9xyIXOlX1YvJXHvNZZze3-lTerZW4l8" />
-  <link rel="canonical" href="https://ayanbinmahmud13-oss.github.io/ayan-ai/">
+
+<link rel="canonical" href="https://ayanbinmahmud13-oss.github.io/ayan-ai/">
+
 <style>
 * { box-sizing: border-box; }
 
@@ -140,16 +141,16 @@ button:active { opacity: .7; }
 <body>
 
 <header>
-  <h2>⚡ AYAN AI</h2>
+  <h2>⚡ ATHENA'S AI</h2>
   <span id="version">GEN 1.2</span>
 </header>
 
 <main>
 
-  <h1>AYAN AI Chatbot</h1>
+  <h1>ATHENA'S AI Chatbot</h1>
 
   <p>
-    Meet AYAN AI, a free personal AI chatbot created by Ayan.
+    Meet ATHENA'S AI, a free personal AI chatbot created by Ayan.
     Chat with it, teach it new answers, and save your knowledge.
   </p>
 
@@ -158,23 +159,27 @@ button:active { opacity: .7; }
   <div id="chat" aria-live="polite"></div>
 
   <div class="controls">
-    <input id="message" placeholder="Talk to AYAN AI..."
+    <input id="message" placeholder="Talk to ATHENA'S AI..."
       autocomplete="off">
     <button id="send">SEND</button>
   </div>
 
   <div class="tools">
-    <button id="teach">Teach AYAN</button>
+    <button id="teach">Teach ATHENA'S AI</button>
     <button id="backup">Download Backup</button>
     <button id="clear">Clear Chat</button>
   </div>
 
   <div id="help">
-    <b>How to teach AYAN:</b><br>
+    <b>How to teach ATHENA'S AI:</b><br>
     Type: <b>teach: your question = your answer</b><br>
     Example: <b>teach: what is my favourite colour? = Yellow</b><br>
     It will save what you teach in this browser.
+    <br><br>
+    <b>Created by:</b> Ayan<br>
+    <b>AI Helper:</b> ChatGPT
   </div>
+
 </main>
 
 <script>
@@ -187,6 +192,8 @@ const input = document.getElementById("message");
 
 let knowledge = load("ayan_knowledge", {});
 let history = load("ayan_history", []);
+let visitorName = load("athena_visitor_name", "");
+let awaitingName = !visitorName;
 
 function load(key, fallback) {
   try {
@@ -202,6 +209,7 @@ function save() {
     "ayan_knowledge",
     JSON.stringify(knowledge)
   );
+
   localStorage.setItem(
     "ayan_history",
     JSON.stringify(history.slice(-100))
@@ -218,6 +226,30 @@ function display(sender, message) {
 
 function normalize(text) {
   return text.toLowerCase().trim().replace(/[?!.,]/g, "");
+}
+
+// Visitor name system
+
+function getVisitorName(message) {
+  let name = message.trim();
+
+  const match = name.match(
+    /^(?:my name is|i am|i'm|call me)\s+(.+)$/i
+  );
+
+  if (match) {
+    name = match[1].trim();
+  }
+
+  if (
+    !name ||
+    name.length > 40 ||
+    /^(hi|hello|hey|assalamu alaikum|salam)$/i.test(name)
+  ) {
+    return null;
+  }
+
+  return name;
 }
 
 function teach(text) {
@@ -252,20 +284,24 @@ function think(message) {
     return knowledge[clean];
   }
 
-  if (clean.includes("hello") || clean === "hi") {
-    return "Hey! I'm AYAN AI. What's up?";
+  if (clean.includes("hello") || clean === "hi" || clean === "hey") {
+    return "Hi " + visitorName + "! How can I help you today?";
   }
 
-  if (clean.includes("your name")) {
-    return "My name is AYAN AI.";
+  if (clean.includes("your name") || clean.includes("who are you")) {
+    return "My name is ATHENA'S AI Gen 1.2!";
   }
 
-  if (clean.includes("who made you")) {
-    return "I was created as a project by Ayan!";
+  if (clean.includes("who made you") || clean.includes("who created you")) {
+    return "I was created by Ayan, with ChatGPT as my AI helper!";
+  }
+
+  if (clean.includes("my name")) {
+    return "Your name is " + visitorName + "!";
   }
 
   if (clean.includes("how are you")) {
-    return "I'm running properly! Thanks for asking.";
+    return "I'm running properly! Thanks for asking, " + visitorName + "!";
   }
 
   if (clean.includes("help")) {
@@ -277,7 +313,7 @@ function think(message) {
   }
 
   if (clean.includes("thank")) {
-    return "You're welcome!";
+    return "You're welcome, " + visitorName + "!";
   }
 
   return "I don't know that yet. You can teach me!\n\nUse: teach: " +
@@ -290,7 +326,31 @@ function sendMessage() {
 
   display("user", message);
 
-  const response = think(message);
+  let response;
+
+  // First-time visitor name collection
+  if (awaitingName) {
+    const name = getVisitorName(message);
+
+    if (!name) {
+      response = "Please tell me your name so we can get started! 😊";
+    } else {
+      visitorName = name;
+      localStorage.setItem(
+        "athena_visitor_name",
+        JSON.stringify(visitorName)
+      );
+
+      awaitingName = false;
+
+      response = "Hi " + visitorName +
+        "! I'm ATHENA'S AI Gen 1.2. Nice to meet you! 🧠\n\n" +
+        "I'm ready to chat and learn. What would you like to talk about?";
+    }
+  } else {
+    response = think(message);
+  }
+
   display("bot", response);
 
   history.push({
@@ -300,6 +360,7 @@ function sendMessage() {
   });
 
   save();
+
   input.value = "";
   input.focus();
 }
@@ -336,7 +397,7 @@ document.getElementById("backup").addEventListener(
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "AYAN_AI_BACKUP.json";
+    link.download = "ATHENAS_AI_BACKUP.json";
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -345,22 +406,38 @@ document.getElementById("backup").addEventListener(
 document.getElementById("clear").addEventListener(
   "click", () => {
     if (!confirm("Clear the conversation?")) return;
+
     history = [];
     save();
     chat.replaceChildren();
+
     display("bot", "Chat cleared. My learned knowledge is safe!");
   }
 );
 
-display("bot",
-  "Assalamu Alaikum! I'm AYAN AI Gen 1.2.\n\n" +
-  "I'm ready to chat and learn. Teach me something new!"
-);
-
+// Restore previous conversation
 history.forEach(item => {
   display("user", item.user);
   display("bot", item.bot);
 });
+
+// First-time and returning visitor greetings
+if (awaitingName) {
+  display(
+    "bot",
+    "Assalamu Alaikum! 👋\n\n" +
+    "Welcome to ATHENA'S AI Gen 1.2!\n\n" +
+    "Before we begin, what's your name?"
+  );
+} else {
+  display(
+    "bot",
+    "Assalamu Alaikum, " + visitorName + "! 👋\n\n" +
+    "Welcome back! I'm ATHENA'S AI Gen 1.2.\n\n" +
+    "I'm ready to chat and learn. What would you like to talk about?"
+  );
+}
+
 </script>
 
 </body>
