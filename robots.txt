@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ayanbinmahmud13-oss.github.io/ayan-ai/sitemap.xml
